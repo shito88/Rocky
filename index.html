@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ARX PREMIUM V5 - UPDATED</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script id="monetag-sdk"></script>
+
+    <style>
+        :root { --primary: #00fbff; --accent: #ff0055; --bg: #0d1117; --card-bg: #161b22; --success: #00ff88; }
+        @keyframes borderGlow { 0% { border-color: var(--accent); box-shadow: 0 0 5px var(--accent); } 50% { border-color: var(--primary); box-shadow: 0 0 15px var(--primary); } 100% { border-color: #ffea00; box-shadow: 0 0 5px #ffea00; } }
+        @keyframes rainbow { 0% { color: #ff0000; } 25% { color: #00ff00; } 50% { color: #0000ff; } 75% { color: #ffff00; } 100% { color: #ff00ff; } }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color: #fff; overflow-x: hidden; }
+
+        .modal-overlay { display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 10000; justify-content: center; align-items: center; padding: 20px; }
+        .setup-card { background: var(--card-bg); border: 2px solid var(--primary); border-radius: 20px; padding: 25px; text-align: center; width: 100%; max-width: 350px; animation: borderGlow 4s infinite alternate; }
+        
+        .header-container { padding: 15px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .name-box { width: 100%; max-width: 400px; padding: 15px; border: 2px solid; border-radius: 15px; text-align: center; font-size: 20px; font-weight: bold; animation: borderGlow 3s infinite alternate; }
+        .time-box { padding: 8px 25px; border-radius: 50px; background: rgba(0,0,0,0.5); font-weight: bold; animation: rainbow 5s infinite; }
+
+        .post-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
+        .post-box { border: 1px solid; border-radius: 10px; padding: 5px; background: rgba(255,255,255,0.05); text-align: center; animation: borderGlow 6s infinite alternate; }
+        .post-box img { width: 100%; height: 85px; object-fit: cover; border-radius: 8px; cursor: pointer; }
+
+        .dl-btn { width: 100%; padding: 10px; border: none; border-radius: 8px; background: linear-gradient(45deg, #00dbde, #fc00ff); color: #fff; font-weight: bold; cursor: pointer; margin-top: 5px; font-size: 11px; }
+
+        #admin-panel { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 2000; overflow-y: auto; padding: 60px 15px; }
+        .sidebar { position: fixed; top: 0; left: -280px; width: 260px; height: 100%; background: #0b0e14; transition: 0.4s; padding: 80px 20px; z-index: 2500; border-right: 2px solid var(--primary); }
+        .sidebar.active { left: 0; }
+        .sidebar-item { padding: 15px; margin-bottom: 12px; background: #1c1f26; border-radius: 12px; border-left: 5px solid var(--primary); cursor: pointer; font-weight: bold; }
+        
+        input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 1px solid #333; background: #000; color: #fff; }
+        .zone-display { background: #000; padding: 12px; border-radius: 10px; color: var(--success); font-family: monospace; margin: 10px 0; border: 1px dashed #444; }
+
+        #image-viewer { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 30000; flex-direction: column; justify-content: center; align-items: center; }
+        #image-viewer img { max-width: 90%; max-height: 70%; border: 2px solid var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <div class="name-box">ARX PREMIUM STORE</div>
+        <div class="time-box" id="live-clock">00:00:00 AM</div>
+    </div>
+
+    <div id="reg-box" class="modal-overlay" style="display: none;">
+        <div class="setup-card">
+            <h2 style="color:var(--primary)">USER SETUP</h2>
+            <input type="text" id="reg-user" placeholder="Telegram Username">
+            <input type="number" id="reg-id" placeholder="Telegram User ID">
+            <button class="dl-btn" style="padding:15px;" onclick="registerUser()">Complete Setup</button>
+        </div>
+    </div>
+
+    <div id="notice-box" class="modal-overlay" style="display: none;">
+        <div class="setup-card">
+            <h2 style="animation: rainbow 3s infinite;">NOTICE</h2>
+            <p style="text-align:left; font-size:13px;">এডমিন বাটনে ক্লিক করবেন না, ভুল পাসওয়ার্ড দিলে আইডি ব্লক হবে।</p>
+            <button class="dl-btn" onclick="document.getElementById('notice-box').style.display='none'">I Agree</button>
+        </div>
+    </div>
+
+    <div id="login-modal" class="modal-overlay" style="display: none;">
+        <div class="setup-card">
+            <h3 style="color:var(--primary)">ADMIN LOGIN</h3>
+            <input type="password" id="admin-pass-input" placeholder="Enter Password">
+            <button class="dl-btn" onclick="checkAdminLogin()">Login</button>
+            <p onclick="closeLogin()" style="color:red; cursor:pointer; margin-top:15px;">Cancel</p>
+        </div>
+    </div>
+
+    <div id="image-viewer">
+        <img id="full-res-img" src="">
+        <button class="dl-btn" style="width:150px; background:var(--accent); margin-top:20px;" onclick="closeImageViewer()">Back</button>
+    </div>
+
+    <div class="post-grid" id="user-display"></div>
+
+    <div style="position:fixed; bottom:20px; right:20px; display:flex; flex-direction:column; gap:10px; z-index:1000;">
+        <a href="https://t.me/your_channel" style="background:#0088cc; color:white; font-size:25px; width:55px; height:55px; border-radius:50%; display:flex; align-items:center; justify-content:center; text-decoration:none;"><i class="fab fa-telegram-plane"></i></a>
+        <div onclick="handleAdminEntry()" style="width:55px; height:55px; border-radius:50%; background:white; overflow:hidden; border:2px solid var(--primary); cursor:pointer;">
+            <img src="https://files.catbox.moe/2opfvj.jpg" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+    </div>
+
+    <div id="admin-panel">
+        <div class="admin-nav" onclick="toggleSidebar()" style="position:fixed; top:15px; left:15px; z-index:3000; font-size:28px; color:var(--primary);"><i class="fas fa-bars"></i></div>
+        <div class="sidebar" id="sidebar">
+            <h3 style="text-align:center; color:var(--primary);">ADMIN MENU</h3>
+            <div class="sidebar-item" onclick="showView('view-posts')">Post Content</div>
+            <div class="sidebar-item" onclick="showView('view-pass')">Change Password</div>
+            <div class="sidebar-item" onclick="showView('view-ads')">Monetag ID</div>
+            <div class="sidebar-item" onclick="showView('view-ban')">Blocked Users</div>
+            <div class="sidebar-item" onclick="showView('view-admins')">Add Admin</div>
+            <div class="sidebar-item" style="color:red" onclick="location.reload()">Logout</div>
+        </div>
+
+        <div id="view-posts" class="admin-view-section" style="padding-top: 50px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="color:var(--primary)">Post Management</h3>
+                <button class="dl-btn" style="background:green; width:120px;" onclick="addBox()">+ Add Box</button>
+            </div>
+            <div id="admin-post-list"></div>
+        </div>
+
+        <div id="view-pass" class="admin-view-section" style="display:none; padding-top:50px;">
+            <h3>Update Password</h3>
+            <div class="zone-display" id="old-pass-display"></div>
+            <input type="text" id="new-pass-input" placeholder="New Password">
+            <button class="dl-btn" onclick="updateAdminPass()">Save Password</button>
+        </div>
+
+        <div id="view-ban" class="admin-view-section" style="display:none; padding-top:50px;">
+            <h3>Blocked User List</h3>
+            <div id="ban-list-container"></div>
+        </div>
+
+        <div id="view-admins" class="admin-view-section" style="display:none; padding-top:50px;">
+            <h3>Admin Management</h3>
+            <button class="dl-btn" style="background:var(--success)" onclick="document.getElementById('add-adm-form').style.display='block'">Add New Admin</button>
+            <div id="add-adm-form" style="display:none; background:#222; padding:15px; margin:10px 0; border-radius:10px;">
+                <input type="text" id="adm-name" placeholder="Admin Name">
+                <input type="number" id="adm-id" placeholder="Admin User ID">
+                <button class="dl-btn" onclick="saveNewAdmin()">Admin Done</button>
+            </div>
+            <div id="admin-history"></div>
+        </div>
+
+        <div id="view-ads" class="admin-view-section" style="display:none; padding-top:50px;">
+            <div class="zone-display" id="old-zone-val"></div>
+            <input type="text" id="new-zone-input" placeholder="New Zone ID">
+            <button class="dl-btn" onclick="updateZone()">Save Ads ID</button>
+        </div>
+    </div>
+
+<script>
+    const BOT_TOKEN = "8251699360:AAHbZLii3gfB2CieMn0kyz3oYrICicYsvNI";
+    const CHANNEL_ID = "-1003500471004";
+
+    let db = JSON.parse(localStorage.getItem('arx_v5_db')) || {
+        pass: "Rockybhai88",
+        zoneId: "10277904",
+        posts: [],
+        blocked: [],
+        admins: []
+    };
+
+    let user = JSON.parse(localStorage.getItem('arx_user')) || null;
+    let attempts = 0;
+
+    function save() { localStorage.setItem('arx_v5_db', JSON.stringify(db)); }
+    function getDt() { return { t: new Date().toLocaleTimeString(), d: new Date().toLocaleDateString() }; }
+
+    window.onload = () => {
+        setInterval(() => document.getElementById('live-clock').innerText = new Date().toLocaleTimeString(), 1000);
+        if(!user) document.getElementById('reg-box').style.display='flex';
+        else if(db.blocked.find(b => b.id == user.id)) {
+            document.body.innerHTML = `<div style="height:100vh; background:red; display:flex; justify-content:center; align-items:center;"><h1>YOUR ID IS BLOCKED!</h1></div>`;
+        }
+        renderUser();
+        loadAds();
+    };
+
+    function registerUser() {
+        let n = document.getElementById('reg-user').value;
+        let id = document.getElementById('reg-id').value;
+        if(n && id) { user = {name:n, id:id}; localStorage.setItem('arx_user', JSON.stringify(user)); document.getElementById('reg-box').style.display='none'; document.getElementById('notice-box').style.display='flex'; }
+    }
+
+    function handleAdminEntry() {
+        const isAdmin = db.admins.find(a => a.id == user.id);
+        if(isAdmin) { enterAdminPanel(); } 
+        else { document.getElementById('login-modal').style.display = 'flex'; }
+    }
+
+    function checkAdminLogin() {
+        let p = document.getElementById('admin-pass-input').value;
+        if(p === db.pass) { enterAdminPanel(); } 
+        else {
+            attempts++;
+            if(attempts >= 3) triggerBlock();
+            else alert("ভুল পাসওয়ার্ড! সতর্ক থাকুন।");
+        }
+    }
+
+    function enterAdminPanel() {
+        document.getElementById('login-modal').style.display='none';
+        document.getElementById('admin-panel').style.display='block';
+        document.getElementById('old-pass-display').innerText = "Current Pass: " + db.pass;
+        document.getElementById('old-zone-val').innerText = "Zone ID: " + db.zoneId;
+        renderAdmin();
+    }
+
+    async function triggerBlock() {
+        db.blocked.push({name: user.name, id: user.id});
+        save();
+        const dt = getDt();
+        const msg = `🚫 ব্লক user নোটিফিকেশন\n\n👤 Username: ${user.name}\n🆔 User ID: ${user.id}\n⚠️ Issue: Wrong Password (3 Times)\n⏰ Time: ${dt.t}\n📅 Date: ${dt.d}`;
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHANNEL_ID}&text=${encodeURIComponent(msg)}`);
+        location.reload();
+    }
+
+    // এডমিন প্যানেল রেন্ডার (আপডেটেড Post Content)
+    function renderAdmin() {
+        let h = '';
+        db.posts.forEach((p, i) => {
+            h += `<div style="background:#222; padding:15px; border-radius:15px; margin-bottom:15px; border:1px solid #444;">
+                <label style="font-size:12px; color:var(--primary)">Picture Link:</label>
+                <input type="text" placeholder="https://image-link.com" value="${p.img}" onchange="db.posts[${i}].img=this.value;save()">
+                
+                <label style="font-size:12px; color:var(--primary)">Download Link:</label>
+                <input type="text" placeholder="https://file-link.com" value="${p.dl}" onchange="db.posts[${i}].dl=this.value;save()">
+                
+                <label style="font-size:12px; color:var(--primary)">Ads to View:</label>
+                <input type="number" placeholder="Example: 5" value="${p.ads}" onchange="db.posts[${i}].ads=parseInt(this.value);save()">
+                
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <button class="dl-btn" style="background:orange" onclick="db.posts[${i}].live=true;save();alert('Published!')">Publish</button>
+                    <button class="dl-btn" style="background:red" onclick="db.posts.splice(${i},1);save();renderAdmin()">Delete</button>
+                </div>
+            </div>`;
+        });
+        document.getElementById('admin-post-list').innerHTML = h;
+    }
+
+    function addBox() {
+        db.posts.unshift({img:'', dl:'', ads: 1, live: false});
+        save();
+        renderAdmin();
+    }
+
+    // ইউজার ভিউ রেন্ডার
+    function renderUser() {
+        let h = '';
+        db.posts.forEach(p => {
+            if(p.live) {
+                let key = `c_${btoa(p.dl).slice(0,8)}`;
+                let count = localStorage.getItem(key) || 0;
+                let txt = count >= p.ads ? "Download" : `${count}/${p.ads}`;
+                h += `<div class="post-box">
+                    <img src="${p.img || 'https://via.placeholder.com/150'}" onclick="openImageViewer('${p.img}')">
+                    <button class="dl-btn" onclick="startFlow('${p.dl}', ${p.ads})">${txt}</button>
+                </div>`;
+            }
+        });
+        document.getElementById('user-display').innerHTML = h;
+    }
+
+    async function startFlow(link, total) {
+        let key = `c_${btoa(link).slice(0,8)}`;
+        let count = parseInt(localStorage.getItem(key)) || 0;
+        if(count >= total) { window.open(link, '_blank'); return; }
+        
+        if (typeof window[`show_${db.zoneId}`] === 'function') { window[`show_${db.zoneId}`](); }
+        
+        setTimeout(() => {
+            count++;
+            localStorage.setItem(key, count);
+            renderUser();
+            if(count >= total) window.open(link, '_blank');
+        }, 5000);
+    }
+
+    // অন্যান্য ফাংশন
+    function showView(id) {
+        document.querySelectorAll('.admin-view-section').forEach(s => s.style.display='none');
+        document.getElementById(id).style.display='block';
+        if(id === 'view-admins') renderAdminHistory();
+        if(id === 'view-ban') renderBanList();
+        toggleSidebar();
+    }
+    function updateAdminPass() { let nw = document.getElementById('new-pass-input').value; if(nw){db.pass=nw;save();alert("Saved!");} }
+    function saveNewAdmin() { let n=document.getElementById('adm-name').value, id=document.getElementById('adm-id').value; if(n&&id){db.admins.unshift({name:n,id:id});save();renderAdminHistory();document.getElementById('add-adm-form').style.display='none';}}
+    function renderAdminHistory() { let h=''; db.admins.forEach((a,i)=>{ h+=`<div style="background:#1a1a1a;padding:10px;margin-bottom:5px;border-radius:10px;">${a.name} (${a.id}) <button onclick="db.admins.splice(${i},1);save();renderAdminHistory()" style="float:right;background:red;color:white;border:none;border-radius:5px;">X</button></div>`;}); document.getElementById('admin-history').innerHTML=h; }
+    function renderBanList() { let h=''; db.blocked.forEach((u,i)=>{ h+=`<div style="background:#1a1a1a;padding:10px;margin:5px 0;border-radius:10px;">${u.name} (${u.id}) <button onclick="unblock(${i})" style="float:right;background:green;color:white;border:none;border-radius:5px;">Unblock</button></div>`;}); document.getElementById('ban-list-container').innerHTML=h; }
+    async function unblock(i) { db.blocked.splice(i,1); save(); renderBanList(); }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+    function closeLogin() { document.getElementById('login-modal').style.display='none'; }
+    function openImageViewer(src) { document.getElementById('full-res-img').src=src; document.getElementById('image-viewer').style.display='flex'; }
+    function closeImageViewer() { document.getElementById('image-viewer').style.display='none'; }
+    function updateZone() { db.zoneId = document.getElementById('new-zone-input').value; save(); alert("Ads ID Saved!"); loadAds(); }
+    function loadAds() { const s = document.getElementById('monetag-sdk'); s.src = `//libtl.com/sdk.js`; s.setAttribute('data-zone', db.zoneId); s.setAttribute('data-sdk', `show_${db.zoneId}`); }
+</script>
+</body>
+</html>
